@@ -9,7 +9,7 @@
 ## 开发
 
 Tauri 2 + React，工程形态对齐 `../jian`（vite / tsconfig / vitest）。
-坊（fang）通过固定版本的 `vendor/baigong-fang-0.1.1.tgz` 接入。
+坊（fang）通过固定版本的 `vendor/baigong-fang-0.1.2.tgz` 接入。
 在单独检出的墨仓库运行 `npm ci` 即可安装所需依赖。
 
 ```bash
@@ -32,7 +32,7 @@ M2 完成图层与选区：文档模型升级为图层栈（增删/排序/可见
 混合模式——正常、正片叠底、滤色、叠加，合成公式取 W3C Compositing Level 1），
 矩形/椭圆/套索选区按浮点几何栅格化为抗锯齿蒙版并约束填充；像素事实源与
 合成在 Rust 侧（src-tauri/src/layers.rs、selection.rs），前端经 layerPipeline
-编排面板与画布（坊 DockHost 图层面板、选区工具 M/O/L、编辑菜单全选/取消/
+编排面板与画布（图层面板、选区工具 M/O/L、编辑菜单全选/取消/
 填充）。准入场景「多图层合成海报底稿并导出 PNG」由 Rust 侧端到端测试锁定
 （真实 new_document → 选区填充 → 多层混合 → PNG 导出 → 重新解码校验尺寸
 与关键像素，src-tauri/src/imageio.rs `m2_准入_多图层海报底稿_…`）。

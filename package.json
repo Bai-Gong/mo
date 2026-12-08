@@ -12,7 +12,7 @@
     "accept:m4": "cargo test --manifest-path src-tauri/Cargo.toml --locked m4_准入 -- --ignored --nocapture"
   },
   "dependencies": {
-    "@baigong/fang": "file:vendor/baigong-fang-0.1.1.tgz",
+    "@baigong/fang": "file:vendor/baigong-fang-0.1.2.tgz",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2.8.3",
     "lucide-react": "^1.61.0",

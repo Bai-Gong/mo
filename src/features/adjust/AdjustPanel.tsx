@@ -7,8 +7,9 @@
  * （拖点/加点松手提交）。参数即时反映在合成（Rust 非破坏重合成）。
  * 曲线预览与取值用 core/canvas/curves.ts（与 Rust 同口径的单调三次插值）。
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useDocsStore, selectActiveLayers } from "../../core/document/store";
+import { getPixels } from "../../core/document/pixelStore";
 import { setAdjustmentParams } from "../../core/document/layerPipeline";
 import { curveAt, normalizePoints } from "../../core/canvas/curves";
 import type { AdjustmentSpec } from "../../core/document/types";
@@ -58,7 +59,7 @@ function AdjustEditor({
   if (adjustment.type === "hue") {
     return <HueEditor value={adjustment.degrees} onCommit={commit} />;
   }
-  return <CurvesEditor points={adjustment.points} onCommit={commit} />;
+  return <CurvesEditor docId={docId} points={adjustment.points} onCommit={commit} />;
 }
 
 /** 滑杆编辑器骨架：拖动只动草稿，松手/失焦提交一次。 */
@@ -140,9 +141,11 @@ function HueEditor({
 
 /** 曲线编辑器：SVG 网格 + 可拖控制点；空白处点击加点、双击删点（至少 2 个）。 */
 function CurvesEditor({
+  docId,
   points,
   onCommit,
 }: {
+  docId: number;
   points: [number, number][];
   onCommit: (a: AdjustmentSpec) => void;
 }) {
@@ -156,7 +159,21 @@ function CurvesEditor({
   /** 拖动中把点钳在邻点区间内（端点只许上下移）：x 不会越过邻点，
    *  normalizePoints 的重排就不会让 dragIndex「换手」跳变（M4 评审修复）。 */
   const dragBounds = useRef<{ minX: number; maxX: number } | null>(null);
+  const version = useDocsStore((s) => s.compositeVersion[docId] ?? 0);
   const SIZE = 220; // 显示像素（SVG 坐标即 0..255 缩放后的视区）
+  const histogram = useMemo(() => {
+    const data = getPixels(docId);
+    if (!data?.length) return "";
+    const bins = new Float64Array(64);
+    const stride = 4 * Math.max(1, Math.ceil(data.length / (4 * 65536)));
+    for (let i = 0; i < data.length; i += stride) {
+      const value = Math.round(.2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2]);
+      bins[value >> 2] += data[i + 3] / 255;
+    }
+    const peak = Math.max(1, ...bins);
+    const trace = Array.from(bins, (count, i) => `${(i + .5) * SIZE / bins.length},${SIZE * (1 - count / peak)}`);
+    return [`0,${SIZE}`, ...trace, `${SIZE},${SIZE}`].join(" ");
+  }, [docId, version]);
   const toSvg = ([x, y]: [number, number]) => ({ cx: (x / 255) * SIZE, cy: SIZE - (y / 255) * SIZE });
   const fromSvg = (cx: number, cy: number): [number, number] => [
     Math.round((cx / SIZE) * 255),
@@ -195,10 +212,12 @@ function CurvesEditor({
 
   return (
     <div className="mo-adjust__body">
+      <div className="mo-curve-heading"><strong>曲线</strong><span>RGB 合成亮度</span></div>
       <svg
         ref={svgRef}
         className="mo-adjust__curve"
         viewBox={`0 0 ${SIZE} ${SIZE}`}
+        preserveAspectRatio="none"
         role="application"
         aria-label="曲线编辑器（拖点调曲线，空白点击加点，双击删点）"
         onPointerDown={(e) => {
@@ -238,6 +257,7 @@ function CurvesEditor({
           }
         }}
       >
+        <polygon points={histogram} className="mo-adjust__histogram" />
         {/* 网格与参考对角线 */}
         {[1, 2, 3].map((i) => (
           <g key={i} stroke="currentColor" className="mo-adjust__grid">

@@ -28,7 +28,15 @@ export function ToolOptionsBar() {
   const setBrushSize = useDocsStore((s) => s.setBrushSize);
   const picked = useDocsStore((s) => s.pickedColor);
 
-  if (tool !== "brush" && tool !== "eraser" && tool !== "crop" && tool !== "text") return null;
+  if (tool !== "brush" && tool !== "eraser" && tool !== "crop" && tool !== "text") {
+    const labels = { hand: "抓手", eyedropper: "吸管", "marquee-rect": "矩形选框", "marquee-ellipse": "椭圆选框", lasso: "套索" };
+    return (
+      <div className="mo-tool-options" role="toolbar" aria-label="工具选项">
+        <span className="mo-tool-options__label">{labels[tool]}</span>
+        <span className="mo-tool-options__hint">{tool === "hand" ? "拖动画布平移" : tool === "eyedropper" ? "点击图像设置前景色" : "拖动创建选区"}</span>
+      </div>
+    );
+  }
 
   const foreground: Rgba = picked ?? { r: 0, g: 0, b: 0, a: 255 };
 

@@ -8,10 +8,10 @@
  * Ctrl+A / Ctrl+D / Alt+Backspace / Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y /
  * Ctrl+0 / Ctrl+1 / Ctrl+= / Ctrl+-）。
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openFileDialog, save as saveFileDialog } from "@tauri-apps/plugin-dialog";
-import { FolderOpen, ImageDown } from "lucide-react";
+import { FilePlus2, FolderOpen, ImageDown } from "lucide-react";
 import { getWindowAdapter, TitleBar, useHotkeys, type MenuEntry } from "@baigong/fang";
 import { selectActiveDoc, useDocsStore } from "../core/document/store";
 import {
@@ -34,13 +34,18 @@ const ZOOM_STEP = Math.sqrt(2); // 每次约 141%（两步翻倍），Photoshop 
 /** 新建文档的默认尺寸与底色（M2：海报/图层玩法起点，尺寸对话框后置）。 */
 const NEW_DOC = { width: 800, height: 600, background: [255, 255, 255, 255] as [number, number, number, number] };
 
-export function AppTitleBar() {
-  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+export type Workspace = "compose" | "adjust";
+
+export function AppTitleBar({ workspace, onWorkspace }: {
+  workspace: Workspace;
+  onWorkspace: (workspace: Workspace) => void;
+}) {
+  const setMessage = useDocsStore((s) => s.setMessage);
   const hasDoc = useDocsStore((s) => s.activeId !== null);
 
   const notify = useCallback((kind: "ok" | "error", text: string) => {
     setMessage({ kind, text });
-  }, []);
+  }, [setMessage]);
 
   /** 文件→新建：白底 800×600（图层列表由图层面板自动拉取）。 */
   const onNew = useCallback(async () => {
@@ -350,47 +355,22 @@ export function AppTitleBar() {
     },
   });
 
-  const activeSummary = useDocsStore((s) => {
-    const doc = selectActiveDoc(s);
-    return doc ? `${doc.name} · ${doc.width}×${doc.height}px` : "M1 查看与文档";
-  });
-
   return (
-    <TitleBar
-      appName="百工·墨"
-      menus={menus}
-      center={<span className="top-bar__doc-hint">{activeSummary}</span>}
-      actions={
-        <>
-          {message && (
-            <span
-              className={`top-bar__msg${message.kind === "error" ? " top-bar__msg--error" : ""}`}
-              title={message.text}
-            >
-              {message.text}
-            </span>
-          )}
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => void onOpen()}
-            title="打开图像文件（Ctrl+O）"
-          >
-            <FolderOpen size={14} aria-hidden />
-            打开
+    <>
+      <TitleBar appName="百工 · 墨" appIcon={<span className="mo-mark">墨</span>} menus={menus} />
+      <div className="mo-workspaces">
+        <nav aria-label="工作区">
+          <button aria-pressed={workspace === "compose"} onClick={() => onWorkspace("compose")}>合成</button>
+          <button aria-pressed={workspace === "adjust"} onClick={() => onWorkspace("adjust")}>调整</button>
+        </nav>
+        <div className="mo-file-actions">
+          <button onClick={() => void onNew()} title="新建文档（Ctrl+N）"><FilePlus2 size={14} />新建</button>
+          <button onClick={() => void onOpen()} title="打开图像文件（Ctrl+O）"><FolderOpen size={14} />打开</button>
+          <button className="btn btn--primary" disabled={!hasDoc} onClick={() => void onSaveAs("png")} title="导出 PNG 图像（Ctrl+Shift+S）">
+            <ImageDown size={14} />导出 PNG
           </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => void onSaveAs("png")}
-            disabled={!hasDoc}
-            title="另存为 PNG（Ctrl+Shift+S）"
-          >
-            <ImageDown size={14} aria-hidden />
-            另存 PNG
-          </button>
-        </>
-      }
-    />
+        </div>
+      </div>
+    </>
   );
 }

@@ -1,31 +1,24 @@
-/**
- * 应用外壳：坊标题栏（菜单＋窗口三键）＋ 左工具栏 ＋ 中央画布区（标签/选项栏/
- * 视口/状态栏）＋ 右停靠面板（M2 起：图层；M3 起：历史；M4 起：调整——坊
- * DockHost/DockPanel）。布局对应产品分析四区：顶部菜单栏、左侧工具栏、中央
- * 画布区、右侧停靠面板区。
- *
- * M4 起带文本输入（文字工具选项栏）：全局键盘监听（工具单键切换/空格抓手）
- * 在输入框聚焦时全部让路——捕获阶段拦截，交还浏览器原生输入与撤销。
- */
-import { useEffect } from "react";
-import { ThemeProvider, DockHost, DockPanel } from "@baigong/fang";
+/** 图层与历史面板保持挂载，切换工作区时保留选择及原生历史状态。 */
+import { useEffect, useState } from "react";
+import { ThemeProvider } from "@baigong/fang";
 import "@baigong/fang/tokens.css";
-import { AppTitleBar } from "./AppTitleBar";
+import { AppTitleBar, type Workspace } from "./AppTitleBar";
 import { Toolbar } from "../features/canvas/Toolbar";
 import { DocTabs } from "../features/canvas/DocTabs";
 import { ToolOptionsBar } from "../features/canvas/ToolOptionsBar";
+import { CanvasRulers } from "../features/canvas/CanvasRulers";
 import { CanvasView } from "../features/canvas/CanvasView";
 import { StatusBar } from "../features/statusbar/StatusBar";
 import { LayersPanel } from "../features/layers/LayersPanel";
 import { AdjustPanel } from "../features/adjust/AdjustPanel";
 import { HistoryPanel } from "../features/history/HistoryPanel";
-import { useDocsStore } from "../core/document/store";
+import { selectActiveDoc, useDocsStore } from "../core/document/store";
 
 function EmptyState() {
   return (
     <div className="mo-empty">
-      <p className="mo-empty__title">打开一张图或新建文档开始（Ctrl+O / Ctrl+N）</p>
-      <p className="mo-empty__note">M4 支持调色（调整图层）与文字工具</p>
+      <p className="mo-empty__title">打开图像或新建文档</p>
+      <p className="mo-empty__note">Ctrl+O 打开　·　Ctrl+N 新建</p>
     </div>
   );
 }
@@ -53,39 +46,53 @@ function useTextInputGuard() {
 }
 
 export function AppShell() {
-  const hasDoc = useDocsStore((s) => s.docs.length > 0);
+  const doc = useDocsStore(selectActiveDoc);
+  const message = useDocsStore((s) => s.message);
+  const [workspace, setWorkspace] = useState<Workspace>("compose");
+  const [panel, setPanel] = useState<"layers" | "history">("layers");
   useTextInputGuard();
 
   return (
-    <ThemeProvider>
+    <ThemeProvider theme="dark">
       <div className="app-shell">
-        <AppTitleBar />
+        <AppTitleBar workspace={workspace} onWorkspace={setWorkspace} />
         <div className="app-main">
           <Toolbar />
-          <DockHost
-            center={
-              <div className="app-canvas-area">
-                <DocTabs />
-                {hasDoc ? <ToolOptionsBar /> : null}
-                {hasDoc ? <CanvasView /> : <EmptyState />}
-                <StatusBar />
+          <main className="app-canvas-area">
+            {doc && <ToolOptionsBar />}
+            <DocTabs />
+            {doc ? (
+              <div className="mo-stage">
+                <CanvasRulers />
+                <CanvasView />
               </div>
-            }
-            right={
-              <>
-                <DockPanel title="图层" collapsed={false}>
-                  <LayersPanel />
-                </DockPanel>
-                <DockPanel title="调整" collapsed={false}>
-                  <AdjustPanel />
-                </DockPanel>
-                <DockPanel title="历史" collapsed={false}>
-                  <HistoryPanel />
-                </DockPanel>
-              </>
-            }
-            sideWidth={240}
-          />
+            ) : <EmptyState />}
+            <StatusBar />
+          </main>
+          <aside className="mo-inspector" aria-label="文档面板">
+            <section className="mo-properties">
+              <header>{workspace === "adjust" ? "调整属性" : "文档属性"}</header>
+              {workspace === "adjust" ? <AdjustPanel /> : doc ? (
+                <dl className="mo-doc-properties">
+                  <dt>名称</dt><dd>{doc.name}</dd>
+                  <dt>尺寸</dt><dd>{doc.width} × {doc.height} px</dd>
+                  <dt>格式</dt><dd>{doc.format.toUpperCase()}</dd>
+                  <dt>色彩配置</dt><dd>{doc.hasIcc ? "嵌入 ICC" : "无嵌入配置"}</dd>
+                </dl>
+              ) : <p className="mo-adjust__empty">当前没有打开的文档</p>}
+            </section>
+            <section className="mo-panel">
+              <nav className="mo-panel-tabs" aria-label="面板">
+                <button aria-pressed={panel === "layers"} onClick={() => setPanel("layers")}>图层</button>
+                <button aria-pressed={panel === "history"} onClick={() => setPanel("history")}>历史</button>
+              </nav>
+              <div className="mo-panel-body" hidden={panel !== "layers"}><LayersPanel /></div>
+              <div className="mo-panel-body" hidden={panel !== "history"}><HistoryPanel /></div>
+            </section>
+          </aside>
+        </div>
+        <div className="mo-feedback" role="status">
+          <span className={message?.kind === "error" ? "mo-feedback-error" : ""}>{message?.text ?? (doc ? doc.name : "就绪")}</span>
         </div>
       </div>
     </ThemeProvider>

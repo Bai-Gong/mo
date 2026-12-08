@@ -9,12 +9,11 @@
 ## 开发
 
 Tauri 2 + React，工程形态对齐 `../jian`（vite / tsconfig / vitest）。
-坊（fang）以 **alias 联调轨**接入：`vite.config.ts` 的 alias 与 `tsconfig.json` 的
-paths 双轨指向 `../fang/src`，本机需有 fang 检出且装好依赖
-（`npm ci --prefix ../fang`，CI 里见 workflows 的「检出 fang」步骤）。
+坊（fang）通过固定版本的 `vendor/baigong-fang-0.1.1.tgz` 接入。
+在单独检出的墨仓库运行 `npm ci` 即可安装所需依赖。
 
 ```bash
-npm install                                   # 前端依赖（生成 package-lock.json）
+npm ci                                        # 按锁文件安装前端依赖
 npm run tauri dev                             # 起窗口（M1：打开/查看/另存 JPG·PNG）
 npm run build                                 # 门禁：tsc && vite build
 npm run test                                  # 门禁：vitest run

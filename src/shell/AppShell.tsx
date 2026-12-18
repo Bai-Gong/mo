@@ -29,7 +29,8 @@ function useTextInputGuard() {
   useEffect(() => {
     const guard = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (!el) return;
+      // 缩放输入框自行处理回车和取消，并在目标处阻止冒泡。
+      if (!el || el.classList.contains("mo-statusbar__zoom")) return;
       const tag = el.tagName;
       if (
         tag === "INPUT" ||

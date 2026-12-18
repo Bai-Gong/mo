@@ -36,9 +36,26 @@ export function StatusBar() {
         >
           <Minus size={12} aria-hidden />
         </button>
-        <span className="mo-statusbar__zoom" title="当前缩放比">
-          {zoomPct === null ? "—" : `${zoomPct}%`}
-        </span>
+        <input className="mo-statusbar__zoom" aria-label="缩放比例" inputMode="decimal"
+          style={{ width: "5em", background: "transparent", border: 0 }}
+          disabled={!view} defaultValue={zoomPct === null ? "—" : zoomPct + "%"}
+          onFocus={e => e.currentTarget.select()}
+          onKeyDown={e => {
+            e.stopPropagation();
+            if (e.key === "Escape") e.currentTarget.value = e.currentTarget.defaultValue;
+            if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+          }}
+          onBlur={e => {
+            const field = e.currentTarget;
+            const text = field.value.trim().replace(/[%％]$/, "");
+            const percent = Number(text);
+            if (field.value !== field.defaultValue && /^\d+(\.\d+)?$/.test(text) && Number.isFinite(percent) && percent > 0) {
+              setZoom(percent / 100);
+            }
+            field.value = field.defaultValue;
+          }}
+          key={view?.zoom}
+        />
         <button
           type="button"
           className="mo-statusbar__btn"

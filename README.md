@@ -6,6 +6,10 @@
 
 属于「百工」项目集群，约定参见上级目录 [AGENTS.md](../AGENTS.md)。
 
+## Qt 桌面预览
+
+[构建、使用与验证](native/README.md) · Qt Quick、QML、C++20。原生版使用 C++ 像素处理与 Qt Quick 画布，支持图层、选区、画笔和图像导出。以下保留原有 Tauri 版本的说明。
+
 ## 开发
 
 Tauri 2 + React，工程形态对齐 `../jian`（vite / tsconfig / vitest）。
